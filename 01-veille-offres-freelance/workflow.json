@@ -1,0 +1,280 @@
+{
+  "name": "01-veille-offres-freelance",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -480,
+        -144
+      ],
+      "id": "fcdcda29-11c5-4921-b827-dc906aa81242",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://jobicy.com/api/v2/remote-jobs?count=50&industry=dev",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -272,
+        -112
+      ],
+      "id": "c5dd0c39-5d2c-4c81-950d-4db1b84ae1e5",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "jobs",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        -80,
+        -112
+      ],
+      "id": "c63ab61e-d8ae-4e91-9d35-4342fc09e2f2",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "080c458d-ea6a-451c-a244-e4d945598ce5",
+              "leftValue": "={{ $json.jobTitle }}",
+              "rightValue": "Python",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "54a09135-18da-4dab-8303-e8f9893e2bc4",
+              "leftValue": "={{ $json.jobTitle }}",
+              "rightValue": "React",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "fdadb648-abf3-4b5f-a96f-7683995fe51a",
+              "leftValue": "={{ $json.jobTitle }}",
+              "rightValue": "Developer",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "2c6ffebd-309e-4b23-87c2-155012b4051f",
+              "leftValue": "={{ $json.jobTitle }}",
+              "rightValue": "Full stack",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "b27e7a59-8eec-4c6f-906b-4c823d814c3a",
+              "leftValue": "={{ $json.jobTitle }}",
+              "rightValue": "Software",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "a9acec34-96ba-4719-ade3-764189fc431b",
+              "leftValue": "={{ $json.jobTitle }}",
+              "rightValue": "Engineer",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        112,
+        -112
+      ],
+      "id": "758b75cc-2f85-4d10-97d5-32dc844da12f",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nif (items.length === 0) {\n  return [];\n}\n\nlet message = `🚀 *${items.length} nouvelles offres trouvées aujourd'hui :*\\n\\n`;\n\nfor (const item of items.slice(0, 10)) {\n  const title = item.json.jobTitle || 'Sans titre';\n  const link = item.json.url || '';\n  message += `🔹 *${title}*\\n👉 [Voir l'offre](${link})\\n\\n`;\n}\n\nreturn [{ json: { text: message } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        -112
+      ],
+      "id": "87fa633a-8532-4be5-b0c8-59edbe868ae9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "chatId": "1253803552",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "disable_web_page_preview": true,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        -112
+      ],
+      "id": "4299d77b-f334-42f4-a704-efe58ce9e994",
+      "name": "Send a text message",
+      "webhookId": "3501280b-0a13-460d-a2df-2e86df5e3490",
+      "credentials": {
+        "telegramApi": {
+          "id": "1CeQnZuFhJQTro1I",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Envoie de la requette HTTP pour recuperer les offres d'emploi freelance dans le domaine du dev"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -336,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "999c9559-c9f5-4f01-911c-f35320419292",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Filtrage stack"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        48,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "3994accd-f634-433d-816e-0d91c93378b5",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Envoie telegram"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        416,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "89837e4d-efea-4c7d-93b1-2cd23dcbc702",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9bd524ce-ce88-4622-b8b0-d4f4dc5566ab",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4e430dcbf2ce387be613f1cad5127dfa9d9388df905982ad112ef394660d9d21"
+  },
+  "nodeGroups": [],
+  "id": "6i7lkhn5tZNXycYu",
+  "tags": []
+}
