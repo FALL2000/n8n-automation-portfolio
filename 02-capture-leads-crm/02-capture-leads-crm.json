@@ -1,0 +1,372 @@
+{
+  "name": "02-capture-leads-crm",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nouveau-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -256,
+        -128
+      ],
+      "id": "181ec0f4-b2a1-4db2-843d-4f6066eb0ec3",
+      "name": "Webhook",
+      "webhookId": "cf54d689-6e2e-475c-b15e-f3d1c1604dc2"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"duplicate\",\n  \"message\": \"Ce prospect est déjà présent dans le CRM\"\n}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        256,
+        32
+      ],
+      "id": "5c0ba53d-5476-4ed4-a6cf-e5a18c6cc344",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appVkBE6NqRhvKPLr",
+          "mode": "list",
+          "cachedResultName": "CRM_Leads_n8n",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblzxfwJSbTFPNM36",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr/tblzxfwJSbTFPNM36"
+        },
+        "filterByFormula": "={Email} = '{{ $('Webhook').item.json.body.email }}'",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -176,
+        64
+      ],
+      "id": "077737c8-5bfd-4bda-8fb6-386775d6e423",
+      "name": "Search records",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ycFwHkhs4P7UsXt3",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a2d00c9b-e8e1-477d-a616-2913301d9169",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        32,
+        -192
+      ],
+      "id": "d87d7455-05ae-41c4-9c73-7ee38615dd5d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appVkBE6NqRhvKPLr",
+          "mode": "list",
+          "cachedResultName": "CRM_Leads_n8n",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblzxfwJSbTFPNM36",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr/tblzxfwJSbTFPNM36"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nom": "={{ $('Webhook').item.json.body.nom }}",
+            "Email": "={{ $('Webhook').item.json.body.email }}",
+            "Besoin": "={{ $('Webhook').item.json.body.besoin }}",
+            "Statut": "Todo",
+            "Date": "={{ $now.format('yyyy-MM-dd HH:mm') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Nom",
+              "displayName": "Nom",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Besoin",
+              "displayName": "Besoin",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Statut",
+              "displayName": "Statut",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Todo",
+                  "value": "Todo"
+                },
+                {
+                  "name": "In progress",
+                  "value": "In progress"
+                },
+                {
+                  "name": "Done",
+                  "value": "Done"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        -224
+      ],
+      "id": "7024a2c3-b06e-4e0d-9e4c-f6c3595b0989",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ycFwHkhs4P7UsXt3",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1253803552",
+        "text": "=🔥 Nouveau prospect : {{ $('Webhook').item.json.body.nom }} ({{ $('Webhook').item.json.body.email }}) - Besoin : {{ $('Webhook').item.json.body.besoin }}",
+        "additionalFields": {
+          "disable_web_page_preview": true
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        -224
+      ],
+      "id": "44b872b9-ace6-49ad-9a7c-ffc4e168dee4",
+      "name": "Send a text message",
+      "webhookId": "b4700d22-d75f-42fa-912c-f541e667b7f4",
+      "credentials": {
+        "telegramApi": {
+          "id": "1CeQnZuFhJQTro1I",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"success\",\n  \"message\": \"Prospect enregistré avec succès\"\n}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        -224
+      ],
+      "id": "1908ff2c-ae4a-458a-9167-26b63e968959",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "content": "Reception des données postées"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -352,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "80edf712-9e48-46e8-9746-1b19a317b306",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Verifie si l'enregistrement existe déjà dans airtable"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -64,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "ebaf422f-2151-44a6-a9f0-cf57f4b5624d",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d5310c32-2c86-46f0-94b1-9901d47abdfb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4e430dcbf2ce387be613f1cad5127dfa9d9388df905982ad112ef394660d9d21"
+  },
+  "nodeGroups": [],
+  "id": "gKgTpvp1Uoppiu4P",
+  "tags": []
+}
