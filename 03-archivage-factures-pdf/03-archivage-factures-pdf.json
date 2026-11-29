@@ -1,0 +1,318 @@
+{
+  "name": "03-archivage-factures-pdf",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1472,
+        -288
+      ],
+      "id": "6371823a-1d82-4973-aeb6-82076e1ac753",
+      "name": "Telegram Trigger",
+      "webhookId": "f6c0348b-65d3-4ede-b4fd-a7ee0ab3253b",
+      "credentials": {
+        "telegramApi": {
+          "id": "1CeQnZuFhJQTro1I",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2143f382-3b70-46aa-b8b7-bcb9d0e863af",
+              "leftValue": "={{ $json.message.document.mime_type }}",
+              "rightValue": "application/pdf",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1248,
+        -224
+      ],
+      "id": "e2e58c9c-e1de-486a-8041-6f87300d1d39",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -1024,
+        -384
+      ],
+      "id": "3a1727fe-df1d-473f-b62f-62fb13e7317e",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text || '';\nconst fileName = $('Telegram Trigger').first().json.message?.document?.file_name || 'facture.pdf';\n\nconst amountMatch = text.match(/(?:total|montant|ttc|net à payer)[^\\d]{0,15}(\\d[\\d\\s.,]*\\d)/i) \n                 || text.match(/(\\d[\\d\\s.,]*\\d)\\s*(?:€|\\$|fcfa|xaf|eur|usd)/i);\n\nconst montant = amountMatch ? amountMatch[1].trim() : 'À vérifier manuellement';\n\nreturn [{\n  json: {\n    fichier: fileName,\n    montant: montant,\n    extrait: text.substring(0, 500)\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        -384
+      ],
+      "id": "9ea329de-9b06-4e8e-9b7c-6513ca52eaa3",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appVkBE6NqRhvKPLr",
+          "mode": "list",
+          "cachedResultName": "CRM_Leads_n8n",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblNiN74l5F82OSNu",
+          "mode": "list",
+          "cachedResultName": "Facture",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr/tblNiN74l5F82OSNu"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fichier": "={{ $json.fichier }}",
+            "Montant_Detecte": "={{ $json.montant }}",
+            "Extrait_Texte": "={{ $json.extrait }}",
+            "Date_Reception": "={{ $now.format('yyyy-MM-dd HH:mm') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fichier",
+              "displayName": "Fichier",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Montant_Detecte",
+              "displayName": "Montant_Detecte",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Extrait_Texte",
+              "displayName": "Extrait_Texte",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Date_Reception",
+              "displayName": "Date_Reception",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -736,
+        -160
+      ],
+      "id": "a2f3f287-d752-463b-b585-f91a3aa7dcd2",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ycFwHkhs4P7UsXt3",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "=✅ Facture archivée avec succès ! 📄 Fichier : {{ $('Code in JavaScript').first().json.fichier }} 💰 Montant détecté : {{ $('Code in JavaScript').first().json.montant }}",
+        "additionalFields": {
+          "disable_web_page_preview": true
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -544,
+        -160
+      ],
+      "id": "39626991-f6c8-4589-8ec6-b9dcd699059e",
+      "name": "Send a text message",
+      "webhookId": "acfaac42-0caf-4e45-a808-ccb95d857ddc",
+      "credentials": {
+        "telegramApi": {
+          "id": "1CeQnZuFhJQTro1I",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Reception pdf sur telegram"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1504,
+        -368
+      ],
+      "typeVersion": 1,
+      "id": "dadec282-5b7d-4b33-bcb0-66c4a6f4187d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Extraction et Regex Montant",
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1056,
+        -432
+      ],
+      "typeVersion": 1,
+      "id": "721ad9b8-75cf-4a7e-ac23-9a5cde5d45cd",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Archivage Airtable & Confirmation",
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -800,
+        -192
+      ],
+      "typeVersion": 1,
+      "id": "17299a0e-91a2-4c83-81ca-7e5a324a8cbc",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "66d17591-e77f-4430-92da-844029dc6fb2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4e430dcbf2ce387be613f1cad5127dfa9d9388df905982ad112ef394660d9d21"
+  },
+  "nodeGroups": [],
+  "id": "aDNKYHHJLMpHrBLK",
+  "tags": []
+}

@@ -1,0 +1,441 @@
+{
+  "name": "04-tri-et-reponse-ia",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cd361328-09c7-43b9-86d9-f4760385dd12",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -592,
+        -192
+      ],
+      "id": "5c2a3d86-bc11-4c82-b9c0-41dd16417acb",
+      "name": "Webhook",
+      "webhookId": "cd361328-09c7-43b9-86d9-f4760385dd12"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es l'assistant intelligent d'une agence d'automatisation et développement web.\nAnalyse le message client ci-dessous et génère une classification stricte ainsi qu'un brouillon de réponse professionnel en français. Tout en precisant les catégories devis(si apres analyse le client fait une demande de prix pour un service, une estimation ou temps de réalisation), support(si apres analyse le client veut une intervention technique du à un soucis) ou spam(autres) en fonction de la demande du client.\n\nNom du client : {{ JSON.parse($json.body).client }}\nMessage : {{ JSON.parse($json.body).message }}\n",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -416,
+        -192
+      ],
+      "id": "0b2c0fb7-eec5-4658-8978-a8c579c53ab2",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -16
+      ],
+      "id": "78c17484-f301-4ff6-bf95-c329eac45c5b",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "rbWaYrO5fDIn5OOm",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"client\": \"Marc Kamga\",\n  \"email\": \"marc@boutique.cm\",\n  \"categorie\": \"DEVIS\",\n  \"urgence\": \"HAUTE\",\n  \"resume\": \"Le client souhaite un tarif pour automatiser WhatsApp.\",\n  \"reponse_suggeree\": \"Bonjour Marc, merci pour votre demande...\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -320,
+        -16
+      ],
+      "id": "f9771043-3063-4467-be9c-06a726f648d3",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.categorie }}",
+                    "rightValue": "DEVIS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "20c6b387-685a-4e59-a161-6b015db85ed6"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "4280e6df-a960-4826-8a49-2ffd6ff4bb33",
+                    "leftValue": "={{ $json.output.categorie }}",
+                    "rightValue": "SUPPORT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "f7906458-b378-4692-a527-ce811cfaa37e",
+                    "leftValue": "={{ $json.output.categorie }}",
+                    "rightValue": "SPAM",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -128,
+        -176
+      ],
+      "id": "93926ec9-77ba-4ed0-8c82-d2f6216e577e",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appVkBE6NqRhvKPLr",
+          "mode": "list",
+          "cachedResultName": "CRM_Leads_n8n",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblCashlNBdnvXTSa",
+          "mode": "list",
+          "cachedResultName": "Tickets_IA",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr/tblCashlNBdnvXTSa"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Client": "={{ $json.output.client }}",
+            "Email": "={{ $json.output.email }}",
+            "Categorie": "={{ $json.output.categorie }}",
+            "Urgence": "={{ $json.output.urgence }}",
+            "Resume": "={{ $json.output.resume }}",
+            "Reponse_IA": "={{ $json.output.reponse_suggeree }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Client",
+              "displayName": "Client",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Categorie",
+              "displayName": "Categorie",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Urgence",
+              "displayName": "Urgence",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Resume",
+              "displayName": "Resume",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Reponse_IA",
+              "displayName": "Reponse_IA",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        -176
+      ],
+      "id": "5fdbaeb2-530a-4891-8efd-9511a7bab201",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ycFwHkhs4P7UsXt3",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1253803552",
+        "text": "=Vous avez recu un nouvelle demande du client portant sur la catégorie {{ $json.fields.Categorie }}\nUrgence: {{ $json.fields.Urgence }}\nResume de la demande: {{ $json.fields.Resume }}\nReponse proposé par l'IA:\n{{ $json.fields.Reponse_IA }}",
+        "additionalFields": {
+          "disable_web_page_preview": true
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        -208
+      ],
+      "id": "bda057b0-feed-4885-88ae-82b219f67bec",
+      "name": "Send a text message",
+      "webhookId": "ea682be5-9890-4113-a920-2cadc89d33f0",
+      "credentials": {
+        "telegramApi": {
+          "id": "1CeQnZuFhJQTro1I",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "= {{ JSON.stringify($('Switch').item.json.output) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        528,
+        -80
+      ],
+      "id": "29ae26b4-a9a8-4ed6-b531-a2051638c490",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\": \"ignored\", \"reason\": \"Spam détecté par IA\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        128,
+        48
+      ],
+      "id": "622bb76b-dae0-41f0-988c-475567e3a78d",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "07983028-2447-475d-b1be-8d1ae6fe25c8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4e430dcbf2ce387be613f1cad5127dfa9d9388df905982ad112ef394660d9d21"
+  },
+  "nodeGroups": [],
+  "id": "j14i2Zkt27Ocny5o",
+  "tags": []
+}
