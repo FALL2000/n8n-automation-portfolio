@@ -1,0 +1,203 @@
+{
+  "name": "08-rapport-hebdomadaire-kpis-ia",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                5
+              ],
+              "triggerAtHour": 17
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -592,
+        -112
+      ],
+      "id": "d3cf0bef-8857-4874-91ff-92bc5882e930",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appVkBE6NqRhvKPLr",
+          "mode": "list",
+          "cachedResultName": "CRM_Leads_n8n",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblzxfwJSbTFPNM36",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr/tblzxfwJSbTFPNM36"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -336,
+        -112
+      ],
+      "id": "5b2eb4c7-5865-4fba-bfb8-25ab4bdff89d",
+      "name": "Search records",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ycFwHkhs4P7UsXt3",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst totalLeads = items.length;\n\nconst parStatut = {};\nconst besoins = [];\n\nfor (const item of items) {\n  const data = item.json.fields || item.json;\n  const statut = data.Statut || 'Non défini';\n  parStatut[statut] = (parStatut[statut] || 0) + 1;\n  \n  if (data.Besoin) {\n    besoins.push(data.Besoin);\n  }\n}\n\nconst gagnes = parStatut['Gagné'] || 0;\nconst tauxConversion = totalLeads > 0 ? ((gagnes / totalLeads) * 100).toFixed(1) : 0;\n\nreturn [{\n  json: {\n    totalLeads,\n    gagnes,\n    tauxConversion: `${tauxConversion}%`,\n    repartitionStatuts: JSON.stringify(parStatut),\n    listeBesoins: besoins.join(' | ')\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        -112
+      ],
+      "id": "71b1b7ad-8cb5-4f40-9a54-4abfa86ba63c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es un directeur commercial et analyste business senior.\nÀ partir des indicateurs CRM ci-dessous, rédige un rapport hebdomadaire concis, clair et actionnable pour la direction (formaté proprement pour Telegram avec des émojis sobrement utilisés).\n\nDonnées de la semaine :\n- Total des prospects enregistrés : {{ $json.totalLeads }}\n- Clients signés (Gagné) : {{ $json.gagnes }}\n- Taux de conversion : {{ $json.tauxConversion }}\n- Répartition par statut : {{ $json.repartitionStatuts }}\n- Besoins exprimés par les prospects : {{ $json.listeBesoins }}\n\nStructure ta réponse en 3 blocs courts :\n1. 📊 Résumé des chiffres clés\n2. 🔍 Tendances détectées dans les besoins clients\n3. 🎯 2 actions prioritaires pour la semaine prochaine",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        112,
+        -112
+      ],
+      "id": "5df1006f-7bf0-43c2-bf34-8cebc9feeff7",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        112,
+        96
+      ],
+      "id": "2a36e5e4-693a-4d71-9add-7b7e8c256440",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "rbWaYrO5fDIn5OOm",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1253803552",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        -112
+      ],
+      "id": "64007d07-4a7d-4eaf-a6d9-0296e5e324ea",
+      "name": "Send a text message",
+      "webhookId": "0d3c8c93-f961-4d88-9245-daefc1b35e13",
+      "credentials": {
+        "telegramApi": {
+          "id": "1CeQnZuFhJQTro1I",
+          "name": "Telegram account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1b1b3b7c-413a-483a-8c6d-2bc9f448051c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4e430dcbf2ce387be613f1cad5127dfa9d9388df905982ad112ef394660d9d21"
+  },
+  "nodeGroups": [],
+  "id": "UU37toYVlyrqJ6tw",
+  "tags": []
+}

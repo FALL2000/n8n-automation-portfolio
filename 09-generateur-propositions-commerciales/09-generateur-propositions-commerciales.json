@@ -1,0 +1,234 @@
+{
+  "name": "09-generateur-propositions-commerciales",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "268e2d40-780c-4813-b2ad-376105438dea",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -672,
+        -208
+      ],
+      "id": "babb8538-6fd9-40de-84a8-2f4f6887d9f6",
+      "name": "Webhook",
+      "webhookId": "268e2d40-780c-4813-b2ad-376105438dea"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es un architecte solutions et consultant freelance senior.\nÀ partir du brief client ci-dessous, structure une proposition commerciale professionnelle en français.\n\nClient : {{ $json.body.client }} (Contact : {{ $json.body.contact }})\nBesoin : {{ $json.body.projet }}\nBudget indicatif : {{ $json.body.budget_estime }}\n\nDécompose le projet en 3 lots techniques réalistes avec un chiffrage cohérent en FCFA et un planning en jours.\n",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -448,
+        -192
+      ],
+      "id": "9e56eb30-3c92-4c16-a837-9bd1d1402a08",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -16
+      ],
+      "id": "03dad5e9-f47a-4a8f-8fcb-95fdffa3e4e9",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "rbWaYrO5fDIn5OOm",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"titre_proposition\": \"Architecture & Automatisation du Portail Patient\",\n  \"resume_executif\": \"Mise en place d'une plateforme web sécurisée couplée à un moteur d'automatisation n8n...\",\n  \"livrables\": [\n    {\n      \"etape\": \"Lot 1 : Conception & API Backend\",\n      \"description\": \"Architecture de la base de données et développement des endpoints sécurisés.\",\n      \"prix_fcfa\": \"350 000 FCFA\",\n      \"delai\": \"5 jours\"\n    }\n  ],\n  \"total_fcfa\": \"800 000 FCFA\",\n  \"delai_global\": \"12 jours ouvrés\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -336,
+        -16
+      ],
+      "id": "cc0d8c55-f78a-4a21-969c-a4c7716184a9",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "const brief = $('Webhook').first().json.body;\nconst prop = $input.first().json.output;\n\nconst lignesHtml = (prop.livrables || []).map(item => `\n  <tr>\n    <td style=\"padding:10px;border-bottom:1px solid #ddd;\"><strong>${item.etape}</strong><br><small>${item.description}</small></td>\n    <td style=\"padding:10px;border-bottom:1px solid #ddd;text-align:center;\">${item.delai}</td>\n    <td style=\"padding:10px;border-bottom:1px solid #ddd;text-align:right;\"><strong>${item.prix_fcfa}</strong></td>\n  </tr>\n`).join('');\n\nconst htmlContent = `<!DOCTYPE html>\n<html lang=\"fr\">\n<head><meta charset=\"UTF-8\"><title>${prop.titre_proposition}</title></head>\n<body style=\"font-family:Arial,sans-serif;max-width:800px;margin:40px auto;color:#222;line-height:1.6;\">\n  <div style=\"border-bottom:3px solid #2563eb;padding-bottom:15px;margin-bottom:25px;\">\n    <h1 style=\"margin:0;color:#1e3a8a;\">PROPOSITION COMMERCIALE</h1>\n    <p style=\"margin:5px 0 0;color:#555;\">Préparée pour : <strong>${brief.client}</strong> (${brief.contact})</p>\n  </div>\n  <h2>${prop.titre_proposition}</h2>\n  <p>${prop.resume_executif}</p>\n  <table style=\"width:100%;border-collapse:collapse;margin:25px 0;\">\n    <thead>\n      <tr style=\"background:#f1f5f9;text-align:left;\">\n        <th style=\"padding:10px;\">Livrable & Périmètre</th>\n        <th style=\"padding:10px;text-align:center;\">Délai</th>\n        <th style=\"padding:10px;text-align:right;\">Investissement</th>\n      </tr>\n    </thead>\n    <tbody>${lignesHtml}</tbody>\n  </table>\n  <div style=\"background:#f8fafc;padding:15px;border-left:4px solid #2563eb;text-align:right;\">\n    <p style=\"margin:0;font-size:18px;\"><strong>Total estimé : ${prop.total_fcfa}</strong></p>\n    <p style=\"margin:5px 0 0;color:#555;\">Délai global de livraison : ${prop.delai_global}</p>\n  </div>\n</body>\n</html>`;\n\nconst fileName = `Devis_${brief.client.replace(/[^a-zA-Z0-9]/g, '_')}.html`;\n\nreturn [{\n  json: {\n    htmlContent,\n    fileName,\n    total: prop.total_fcfa\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        -192
+      ],
+      "id": "6a9f0934-4795-48a1-956e-b4ae6ed84b48",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "htmlContent",
+        "options": {
+          "fileName": "={{ $json.fileName }}"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        -192
+      ],
+      "id": "b23c7c2b-d7e3-4e43-b04a-a6ca50c47f7e",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "1253803552",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "=📄 Nouvelle proposition générée pour {{ $('Webhook').first().json.body.client }} ({{ $('Code in JavaScript').first().json.total }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        -192
+      ],
+      "id": "bab12110-4e9f-40d3-b0be-f82b7a9708aa",
+      "name": "Send a document",
+      "webhookId": "5a7e8345-f738-4624-8dfc-02364ccac9fe",
+      "credentials": {
+        "telegramApi": {
+          "id": "1CeQnZuFhJQTro1I",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"generated\", \"file\": \"{{ $('Code in JavaScript').first().json.fileName }}\", \"total\": \"{{ $('Code in JavaScript').first().json.total }}\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        528,
+        -192
+      ],
+      "id": "aa4bc4d6-0cf4-4455-a3f1-8aa96b129314",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Send a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a document": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0f32420c-810e-4810-9820-56a262145a2e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4e430dcbf2ce387be613f1cad5127dfa9d9388df905982ad112ef394660d9d21"
+  },
+  "nodeGroups": [],
+  "id": "aAp5xqkPg4rflGrs",
+  "tags": []
+}
