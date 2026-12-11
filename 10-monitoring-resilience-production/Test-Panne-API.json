@@ -1,0 +1,71 @@
+{
+  "name": "Test-Panne-API",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://httpbin.org/status/500",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -80,
+        -48
+      ],
+      "id": "59c2bf0e-7b90-4cc9-98b2-fa9a6feb7a68",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 59
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -320,
+        -48
+      ],
+      "id": "c47045ad-1e2a-4038-b097-8526f6970a23",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "qYWMoWB8kW5xpkQq",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "68ee126e-938c-403a-8472-72eaee7a991a",
+  "meta": {
+    "instanceId": "4e430dcbf2ce387be613f1cad5127dfa9d9388df905982ad112ef394660d9d21"
+  },
+  "nodeGroups": [],
+  "id": "ThObfDXpDRKouIpt",
+  "tags": []
+}

@@ -1,0 +1,204 @@
+{
+  "name": "10-monitoring-resilience-production",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -112
+      ],
+      "id": "6fd42d22-c4d8-4f01-8c6f-30023e367192",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const errData = $input.first().json;\n\nconst workflowName = errData.workflow?.name || 'Workflow inconnu';\nconst executionUrl = errData.execution?.url || 'Non disponible';\nconst lastNode = errData.execution?.lastNodeExecuted || 'Nœud inconnu';\nconst errorMessage = errData.execution?.error?.message || 'Erreur non spécifiée';\n\nreturn [{\n  json: {\n    date: new Date().toISOString(),\n    workflowName,\n    lastNode,\n    errorMessage,\n    executionUrl\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        -96
+      ],
+      "id": "5fb40463-f926-4ddb-a1f1-ca80a46d6eff",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appVkBE6NqRhvKPLr",
+          "mode": "list",
+          "cachedResultName": "CRM_Leads_n8n",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblyb9HMbNei2CUJ5",
+          "mode": "list",
+          "cachedResultName": "Logs_Incidents",
+          "cachedResultUrl": "https://airtable.com/appVkBE6NqRhvKPLr/tblyb9HMbNei2CUJ5"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date_Incident": "={{ $json.date }}",
+            "Workflow_Nom": "={{ $json.workflowName }}",
+            "Noeud_En_Erreur": "={{ $json.lastNode }}",
+            "Message_Erreur": "={{ $json.errorMessage }}",
+            "Lien_Execution": "={{ $json.executionUrl }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date_Incident",
+              "displayName": "Date_Incident",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Workflow_Nom",
+              "displayName": "Workflow_Nom",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Noeud_En_Erreur",
+              "displayName": "Noeud_En_Erreur",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Message_Erreur",
+              "displayName": "Message_Erreur",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Lien_Execution",
+              "displayName": "Lien_Execution",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        64,
+        -96
+      ],
+      "id": "af4fccf5-a799-48ea-a8c8-03dc8b10adc8",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ycFwHkhs4P7UsXt3",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1253803552",
+        "text": "=🚨 *ALERTE INCIDENT PRODUCTION (n8n)*  📌 *Workflow :* {{ $json.workflowName }} ⚙️ *Nœud en échec :* {{ $json.lastNode }} ❌ *Erreur :* {{ $json.errorMessage }}  🔗 [Ouvrir l'exécution dans n8n]({{ $json.executionUrl }})",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        -96
+      ],
+      "id": "ebf6a337-ab7b-47e7-9459-86dbd3720ff1",
+      "name": "Send a text message",
+      "webhookId": "a9de31b8-e942-4fe1-ad0c-2cf442a2d18d",
+      "credentials": {
+        "telegramApi": {
+          "id": "1CeQnZuFhJQTro1I",
+          "name": "Telegram account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c9c50174-a423-42be-82dd-cf012026aa1b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4e430dcbf2ce387be613f1cad5127dfa9d9388df905982ad112ef394660d9d21"
+  },
+  "nodeGroups": [],
+  "id": "qYWMoWB8kW5xpkQq",
+  "tags": []
+}
